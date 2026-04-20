@@ -1,0 +1,7 @@
+global:
+  scrape_interval: 5s # How often to check for new data
+
+scrape_configs:
+  - job_name: 'vision_api'
+    static_configs:
+      - targets: ['anomaly_api:8000'] # Points to your API container

@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.env
+
+# Data & Models (Local storage)
+data/
+mlflow_data/
+#services/monitoring/prometheus_data/
+#services/monitoring/grafana_data/
+
+# OS
+.DS_Store
+Thumbs.db

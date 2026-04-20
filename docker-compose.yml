@@ -1,0 +1,67 @@
+version: '3.8'
+
+services:
+  mlflow_server:
+    build: ./services/mlflow
+    container_name: mlflow_server
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./mlflow_data:/mlflow_data
+    command: >
+      mlflow server 
+      --backend-store-uri sqlite:///mlflow_data/mlflow.db 
+      --default-artifact-root /mlflow_data/artifacts 
+      --host 0.0.0.0
+
+  training:
+    build: ./services/training
+    container_name: training_service
+    volumes:
+      - ./data:/app/data
+      - ./mlflow_data:/mlflow_data
+    environment:
+      - MLFLOW_TRACKING_URI=http://mlflow_server:5000
+    depends_on:
+      - mlflow_server
+
+  api:
+    build: ./services/api
+    container_name: anomaly_api
+    volumes:
+      - ./mlflow_data:/mlflow_data
+    ports:
+      - "8081:8000"
+    environment:
+      - MLFLOW_TRACKING_URI=http://mlflow_server:5000
+      - MODEL_NAME=anomaly_detector_model
+    depends_on:
+      - mlflow_server
+
+# --- THE METRIC COLLECTOR ---
+  prometheus:
+    image: prom/prometheus
+    container_name: prometheus
+    volumes:
+      - ./services/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus_data:/prometheus
+    ports:
+      - "9090:9090"
+
+  # --- THE DASHBOARD ---
+  grafana:
+    image: grafana/grafana
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    volumes:
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
+
+volumes:
+  mlflow_data:
+  prometheus_data:
+  grafana_data:
